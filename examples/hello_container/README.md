@@ -5,6 +5,10 @@ The `celix_container` macro emits a per-container runner `cc_binary` (built in t
 It also emits the generated `config.properties`, the copied bundle zips, and a launcher.
 With `bazel run`, the real Celix framework boots against the container layout without any consumer-side `@celix` (the framework is provided transitively by the `celix` module).
 
+The BUILD file spells out `framework_package = "@celix"` on the `celix_container` call as living documentation of the API.
+It is the canonical default, and it must equal the framework reported by every bundle's runtime (`CelixBundleInfo.framework`), so the container's analysis-time uniformity check stays green.
+The same attribute is how a non-default framework package is selected in real life, e.g. `framework_package = "//some/pkg"` or `framework_package = "@celix3"`.
+
 ## Runtime layout
 
 `bazel build //examples/hello_container` produces a container tree like this (replace `<package>` with `bazel-bin/examples/hello_container`):

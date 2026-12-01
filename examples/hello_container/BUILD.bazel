@@ -22,6 +22,11 @@ bundles/ directory laid out under the container's runtime directory.
 Both the C and C++ bundles are auto-started: they use the default
 framework = "runtime" link mode, so their celix_* symbols bind against the
 single framework instance the runner embeds and exports (issue #13 fix).
+
+`framework_package` is set explicitly to `@celix` here as living documentation
+of the API. It is the canonical default (the released `celix` module), and it
+matches the bundles' default runtime framework, so the container's
+analysis-time uniformity check stays green.
 """
 
 load("@rules_celix//celix:defs.bzl", "celix_container")
@@ -32,4 +37,5 @@ celix_container(
         1: ["//examples/hello_c:hello_bundle"],
         2: ["//examples/hello_cxx:hello_bundle"],
     },
+    framework_package = "@celix",
 )

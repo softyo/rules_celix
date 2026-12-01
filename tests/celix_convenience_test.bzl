@@ -301,6 +301,38 @@ def _test_macro_framework_explicit_ok(name):
         impl = _impl,
     )
 
+def _test_macro_cpp_framework_explicit_ok(name):
+    """Verify a celix_cpp_bundle with a custom celix runtime AND an explicit
+    framework_package links successfully against the in-repo fake framework package.
+
+    The subject pairs `celix = ":celix_v3_fake_fw"` (whose framework is
+    "//tests/testdata") with `framework_package = "//tests/testdata"`, so the
+    generated activator links `@//tests/testdata:framework` and the CelixBundleInfo
+    must report the runtime's framework. Analysis succeeding proves the
+    macro-generated link dep resolves on the C++ macro path too.
+    """
+
+    def _impl(env, target):
+        env.expect.that_target(target).has_provider(CelixBundleInfo)
+
+        info = target[CelixBundleInfo]
+        env.expect.that_str(info.framework).equals("//tests/testdata")
+
+    celix_cpp_bundle(
+        name = name + "_subject",
+        symbolic_name = "com.example.macro_framework_cpp",
+        srcs = ["//tests/testdata:dummy_activator.cc"],
+        celix = "//tests/testdata:celix_v3_fake_fw",
+        framework_package = "//tests/testdata",
+        tags = ["manual"],
+    )
+
+    analysis_test(
+        name = name,
+        target = name + "_subject",
+        impl = _impl,
+    )
+
 def _test_macro_framework_package_bad_fails(name):
     """Verify framework_package is forwarded into the activator link by pointing it at a
     package that does not expose the framework convention.
@@ -342,6 +374,7 @@ def celix_convenience_analysis_test_suite(name):
     _test_macro_copts_linkopts_accepted(name = name + "_copts_linkopts")
     _test_macro_provider_fields_defaults(name = name + "_provider_fields")
     _test_macro_framework_explicit_ok(name = name + "_framework_explicit")
+    _test_macro_cpp_framework_explicit_ok(name = name + "_cpp_framework_explicit")
     _test_macro_framework_package_bad_fails(name = name + "_framework_package_bad")
     _test_macro_cpp_provider_fields(name = name + "_cpp_provider_fields")
     _test_macro_cpp_extension(name = name + "_cpp_ext_dot_c_upper", src = "//tests/testdata:dummy_activator_ext.C", sym = "com.example.macro_cpp_ext_c_upper")

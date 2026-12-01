@@ -33,8 +33,8 @@ Single-source table lives in [`docs/developing/roadmap.md`](docs/developing/road
 | **0.1**   | Done         | Core `celix_bundle` rule, deterministic manifest-first zip, `CelixBundleInfo`, private_libs + resources |
 | **0.2**   | Done         | `celix_c_bundle` / `celix_cpp_bundle` convenience macros, real-Celix examples, `celix/internal/cc.bzl` refactor |
 | **0.3**   | Done         | `celix_container` runnable (issues #8/#9/#13/#10): hermetic runner, config.properties, start-level autostart, C++ framework resolution, distributable tarball |
-| **0.4**   | Done         | Canonical framework moved to the released `celix` module (celix@2.4.0) via `bazel_dep` + `git_override`; vendored `third_party/` removed |
-| **0.5**   | Planned      | Version compatibility tests |
+| **0.4**   | Done         | Bring-your-own-Celix (issues #14/#15/#16): bundle-side framework selection (`celix_runtime.framework` / `framework_package`), per-container runner, canonical framework from the released `celix` module (celix@2.4.0) via `bazel_dep` + `git_override`; vendored `third_party/` removed |
+| **0.5**   | Planned      | Version compatibility tests (manifest/framework claims vs runner revision) |
 | **1.0**   | Planned      | API freeze, comprehensive docs/stardoc, CI matrix (Linux + macOS), BCR submission via `.bcr/` templates |
 
 ## Repository map

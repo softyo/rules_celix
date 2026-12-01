@@ -68,6 +68,7 @@ test_suite(
         ":celix_convenience_test_copts_linkopts",
         ":celix_convenience_test_cpp_ext_dot_c_upper",
         ":celix_convenience_test_cpp_ext_static",
+        ":celix_convenience_test_cpp_framework_explicit",
         ":celix_convenience_test_cpp_provider_fields_runtime",
         ":celix_convenience_test_cpp_provider_fields_static",
         ":celix_convenience_test_framework_explicit",

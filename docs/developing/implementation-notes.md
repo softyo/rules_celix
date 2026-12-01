@@ -105,7 +105,8 @@ When in doubt, inspect a bundle produced by official Celix CMake and match it.
 
 Targeting a Celix 3.x runtime (`celix_runtime(celix_version = "3.0.0")`) emits `META-INF/MANIFEST.json`.
 It uses `CELIX_BUNDLE_*` top-level fields instead of the OSGi properties lines.
-This selects the manifest format only; the linked framework binaries remain the `celix` module's 2.4.0.
+This selects the manifest format only.
+The linked framework binaries come from the framework package selected via `celix_runtime.framework` / `framework_package`, which defaults to `@celix` (the `celix` module's 2.4.0) and differs only when a non-default package is explicitly chosen.
 
 ## Manifest-first zip assembly
 
@@ -129,7 +130,13 @@ The tool has two modes:
    Bytes are copied verbatim (no re-compression) so determinism is inherited from the source bundle.
    Every copied file is then verified to be a valid deterministic Celix bundle zip (manifest first, entries at the fixed ZIP epoch).
 
-## Framework resolution design (v0.3.0, issues #13)
+## Framework resolution design (v0.3.0, issues #13; v0.4.0 extension)
+
+Since v0.4.0 the default framework package is `@celix` from the released `celix` module, met via `bazel_dep` + `git_override` (see [Celix framework dependency](#celix-framework-dependency)).
+A non-default framework is threaded by explicit `framework_package` labels on `celix_c_bundle` / `celix_cpp_bundle` and `celix_container`, not by consumers remapping internal labels.
+The value is a runtime attribute, `celix_runtime.framework`, defaulting to `@celix`; when a bundle picks a non-default runtime its `framework` must be repeated as the macro's `framework_package` so the generated link uses the same package as the provider bookkeeping.
+The container's analysis-time uniformity check (`Label`-normalized) enforces one framework instance per process: every bundle's `CelixBundleInfo.framework` must equal the container's `framework_package`, and the runner links that package's `:framework_static`.
+The mechanism that makes one instance safe is unchanged from v0.3.0 and described below.
 
 ### Before: each activator embedded its own framework
 
