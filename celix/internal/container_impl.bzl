@@ -38,8 +38,8 @@ def _normalize_framework(s):
     """Return the canonical label string for a framework package string.
 
     Framework packages are compared as labels (`repo + package`), not verbatim
-    strings, so equivalent spellings of the same package (e.g.
-    `@rules_celix//third_party/celix` vs `//third_party/celix` in-repo) count
+    strings, so equivalent spellings of the same package (e.g. `@celix` vs
+    `@celix//:celix`, the default target of the module root package) count
     as the same framework.
     """
     return str(Label(s))

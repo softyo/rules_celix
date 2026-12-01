@@ -70,9 +70,9 @@ celix_runtime(
 # Fake framework package conforming to the framework-package convention
 # (exposes :framework headers-only and :framework_static archive) so analysis
 # tests can point framework_package / celix_runtime.framework at a real,
-# resolvable in-repo package without building a second Celix. The convention is
-# identical to @rules_celix//third_party/celix, which aliases
-# @celix//:framework and @celix//:framework_static.
+# resolvable in-repo package without building a second Celix. The convention
+# mimics the @celix module root package convention (@celix//:framework and
+# @celix//:framework_static).
 cc_library(
     name = "framework",
     hdrs = ["dummy_activator.h"],
@@ -214,12 +214,13 @@ celix_container(
 # Plumbing proof for the per-container runner: a container whose bundles use
 # the canonical framework package spelled out explicitly (the fixtures above
 # use the canonical default) with framework_package explicitly set to the same
-# value, so the runner links the canonical framework_static archive and the
-# analysis-time uniformity check (bundles' framework == runner framework)
-# passes. Bazel run behavior is exercised by the smoke-style integration test.
+# value "@celix", so the runner links the canonical framework_static archive
+# and the analysis-time uniformity check (bundles' framework == runner
+# framework) passes. Bazel run behavior is exercised by the smoke-style
+# integration test.
 celix_container(
     name = "test_container_runner_fixture_framework_explicit",
-    framework_package = "@rules_celix//third_party/celix",
+    framework_package = "@celix",
     install_only = [
         ":test_bundle",
         ":test_bundle_no_activator",

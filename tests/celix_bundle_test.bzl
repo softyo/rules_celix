@@ -32,7 +32,7 @@ def _test_bundle_info_provider(name):
         env.expect.that_str(info.version).equals("1.2.3")
 
         # The default runtime reports the canonical framework package.
-        env.expect.that_str(info.framework).equals("@rules_celix//third_party/celix")
+        env.expect.that_str(info.framework).equals("@celix")
 
         # Output .zip file: the file is named after the celix_bundle target.
         env.expect.that_file(info.bundle).path().contains("_subject.zip")

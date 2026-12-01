@@ -26,10 +26,10 @@ package(default_visibility = ["//visibility:public"])
 # MANIFEST.MF (properties, < 3.0.0) vs MANIFEST.json (JSON, >= 3.0.0) format
 # (see the threshold in celix/internal/manifest.bzl). `framework` is the
 # framework package label string selecting the framework binaries linked into
-# bundles, defaulting to @rules_celix//third_party/celix. The two axes are
-# orthogonal: `celix_version` never selects binaries and `framework` never
-# selects a manifest format. A `celix_version` of 3.x changes only the
-# manifest format.
+# bundles, defaulting to @celix (the released `celix` module's root package).
+# The two axes are orthogonal: `celix_version` never selects binaries and
+# `framework` never selects a manifest format. A `celix_version` of 3.x
+# changes only the manifest format.
 celix_runtime(
     name = "default_runtime",
     celix_version = "2.4.0",
@@ -61,6 +61,7 @@ bzl_library(
     name = "container_bzl",
     srcs = ["container.bzl"],
     deps = [
+        "//celix/internal:cc_bzl",
         "//celix/internal:container_bzl",
         "//celix/internal:container_impl_bzl",
         "//celix/internal:container_tar_bzl",

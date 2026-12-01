@@ -29,6 +29,26 @@ _RUNTIME_MACOS_LINKOPTS = select({
     "//conditions:default": [],
 })
 
+def framework_package_target(framework_package, target):
+    """Compose a target label string from a framework package string.
+
+    `framework_package` is a package label string: a bare external repo name
+    ("@celix"), an external repo with a package ("@repo//pkg"), or an
+    in-repo package ("//pkg").  A bare repo name needs the explicit "//"
+    because "@repo:target" is not valid label syntax (the legacy
+    "@repo:package" meaning was removed).
+
+    Args:
+        framework_package (str): Repo name, repo + package, or in-repo package.
+        target (str): Target name inside the package (e.g. "framework").
+
+    Returns:
+        str: The composed label, e.g. "@celix//:framework" or "//pkg:framework".
+    """
+    if framework_package.startswith("@") and "//" not in framework_package:
+        return "%s//:%s" % (framework_package, target)
+    return "%s:%s" % (framework_package, target)
+
 def get_shared_library_file(library_target):
     """Extract the .so/.dylib output from a cc_shared_library target.
 
@@ -52,7 +72,7 @@ def get_shared_library_file(library_target):
 
     fail("Could not locate a shared library (.so/.dylib/.dll) in target %s" % library_target.label)
 
-def create_activator_shared_library(name, srcs, deps, copts, linkopts, includes, framework = "runtime", framework_package = "@rules_celix//third_party/celix", **kwargs):
+def create_activator_shared_library(name, srcs, deps, copts, linkopts, includes, framework = "runtime", framework_package = "@celix", **kwargs):
     """Define the cc_library + cc_shared_library pair backing a bundle macro.
 
     The cc_library (named `<name>_activator_lib`) compiles `srcs`; the cc_shared_library
@@ -76,12 +96,12 @@ def create_activator_shared_library(name, srcs, deps, copts, linkopts, includes,
         framework_package (str): Package label string (repo name, optionally
             followed by a package path) of the Celix framework package to link.
             `"runtime"` links `<package>:framework`; `"static"` links
-            `<package>:framework_static`. The value is written as a
-            fully-qualified label reference to an external repo, e.g.
-            `"@rules_celix//third_party/celix"`, or, for an in-repo package,
-            `"//some/package"`. Defaults to
-            `"@rules_celix//third_party/celix"`, which reproduces the pre-#14
-            hardcoded labels.
+            `<package>:framework_static` (a bare repo name like `"@celix"`
+            is composed to `<repo>//:framework`, the explicit form).
+            The value is written as a fully-qualified label reference to an
+            external repo, e.g. `"@celix"`, or, for an in-repo package,
+            `"//some/package"`. Defaults to `"@celix"`, the framework package
+            of the released `celix` module.
         **kwargs: Attributes forwarded to both generated targets (tags, visibility, testonly).
 
     Returns:
@@ -90,13 +110,13 @@ def create_activator_shared_library(name, srcs, deps, copts, linkopts, includes,
     effective_deps = deps
     user_link_flags = []
     if framework == "runtime":
-        effective_deps = deps + ["%s:framework" % framework_package]
+        effective_deps = deps + [framework_package_target(framework_package, "framework")]
 
         # ld64 rejects undefined symbols in a dylib by default; runtime-mode
         # activators rely on them, so allow them on macOS (no-op elsewhere).
         user_link_flags = _RUNTIME_MACOS_LINKOPTS
     elif framework == "static":
-        effective_deps = deps + ["%s:framework_static" % framework_package]
+        effective_deps = deps + [framework_package_target(framework_package, "framework_static")]
     else:
         fail(
             "create_activator_shared_library: invalid framework mode '%s' — " % framework +

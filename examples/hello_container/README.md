@@ -3,7 +3,7 @@
 This example assembles the C and C++ hello bundles (`//examples/hello_c:hello_bundle` and `//examples/hello_cxx:hello_bundle`) into one **runnable** Celix container.
 The `celix_container` macro emits a per-container runner `cc_binary` (built in the consumer package from `@rules_celix//tools:container_runner.c` and linked against the container's framework package).
 It also emits the generated `config.properties`, the copied bundle zips, and a launcher.
-With `bazel run`, the real Celix framework boots against the container layout without any consumer-side `@celix`.
+With `bazel run`, the real Celix framework boots against the container layout without any consumer-side `@celix` (the framework is provided transitively by the `celix` module).
 
 ## Runtime layout
 

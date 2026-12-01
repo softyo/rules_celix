@@ -162,7 +162,7 @@ def _test_macro_provider_fields_defaults(name):
         info = target[CelixBundleInfo]
         env.expect.that_str(info.link_mode).equals("runtime")
         env.expect.that_bool(info.uses_cpp).equals(False)
-        env.expect.that_str(info.framework).equals("@rules_celix//third_party/celix")
+        env.expect.that_str(info.framework).equals("@celix")
 
     celix_c_bundle(
         name = name + "_subject",
@@ -306,11 +306,11 @@ def _test_macro_framework_package_bad_fails(name):
     package that does not expose the framework convention.
 
     If the macro ignored framework_package and fell back to the canonical default label
-    @rules_celix//third_party/celix:framework, the default would resolve and analysis
-    would pass. `//tests` exists as a package but exposes no `:framework` target, so a
-    forwarded package fails analysis with a missing-target error while the default label
-    keeps resolving. Expecting failure proves the macro forwarded the bad package into
-    the generated cc_library dep.
+    @celix//:framework (the `celix` module's root package), the default would resolve and
+    analysis would pass. `//tests` exists as a package but exposes no `:framework` target,
+    so a forwarded package fails analysis with a missing-target error while the default
+    label keeps resolving. Expecting failure proves the macro forwarded the bad package
+    into the generated cc_library dep.
     """
 
     def _impl(env, target):

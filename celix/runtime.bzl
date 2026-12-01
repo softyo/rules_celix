@@ -30,7 +30,7 @@ celix_runtime = rule(
             doc = "Semantic version of the targeted Celix runtime, e.g. '2.4.0' or '3.0.0'.",
         ),
         "framework": attr.string(
-            default = "@rules_celix//third_party/celix",
+            default = "@celix",
             doc = "Framework package label string selecting the Celix framework " +
                   "binaries. The referenced package must expose :framework " +
                   "(headers-only) and :framework_static (full static archive).",
@@ -45,8 +45,9 @@ it chooses `META-INF/MANIFEST.MF` (OSGi-style properties, < 3.0.0) or
 `framework` selects the framework binaries linked into bundles: a package
 label string (repo name, optionally followed by a package path) that must
 expose `:framework` (headers-only) and `:framework_static` (full static
-archive). It defaults to `@rules_celix//third_party/celix`, the framework
-bundle pinned by the ruleset.
+archive). It defaults to `@celix`, the framework package of the released
+`celix` module (`bazel_dep(celix, 2.4.0)`), the canonical framework this
+ruleset consumes.
 
 The two attributes are orthogonal: `celix_version` never selects binaries and
 `framework` never selects a manifest format. A bundle's manifest format adapts

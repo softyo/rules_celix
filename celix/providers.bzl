@@ -63,7 +63,7 @@ CelixRuntimeInfo = provider(
         "celix_version": "string: Semantic version of the targeted Celix runtime, e.g. '2.4.0' or '3.0.0'.",
         "framework": "string: the framework package string selecting the Celix " +
                      "framework binaries the targeted runtime links against, e.g. " +
-                     "'@rules_celix//third_party/celix'. The referenced package must " +
+                     "'@celix'. The referenced package must " +
                      "expose :framework (headers-only) and :framework_static (full " +
                      "static archive).",
     },

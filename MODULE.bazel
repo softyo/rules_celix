@@ -18,8 +18,35 @@ module(
 )
 
 # Format: https://github.com/bazelbuild/bazel/wiki/Module-Dependencies
-bazel_dep(name = "rules_cc", version = "0.0.9")
+#
+# rules_cc 0.1.0+ is required: 0.0.9 loads its C++ toolchain via
+# use_extension("@bazel_tools//tools/cpp:cc_configure.bzl",
+# "cc_configure_extension"), a file that Bazel 8 replaced with a redirect that
+# only exports cc_configure/MSVC_ENVVARS. The extension must come from
+# @rules_cc//cc:extensions.bzl (rules_cc 0.1.0+). 0.1.5 is the latest 0.1.x
+# and stays lightweight; 0.2.x is Bazel 8-only and drags in
+# protobuf/apple_support, so do not use it.
+bazel_dep(name = "rules_cc", version = "0.1.5")
 bazel_dep(name = "bazel_skylib", version = "1.7.1")
+
+# Apache Celix is a peer module, not built or redistributed by this ruleset.
+# The canonical framework package (@celix//:framework, headers-only, and
+# @celix//:framework_static, full static archive) comes from the released
+# `celix` module (compatibility_level 1). The root-module-only git_override
+# pins the exact commit of the v2.4.0 tag of github.com/softyo/celix-bazel
+# (8d71f0c14d706c5199fe86bc1329cf860b1939a8), matching the BCR source archive
+# that will carry this version once submitted.
+#
+# The override is root-module-only: consumers of rules_celix must add their
+# own git_override for `celix` until it lands on the BCR, and when
+# rules_celix itself is prepared for BCR submission (v1.0) the override must
+# be dropped so the bazel_dep resolves from the registry.
+bazel_dep(name = "celix", version = "2.4.0")
+git_override(
+    module_name = "celix",
+    commit = "8d71f0c14d706c5199fe86bc1329cf860b1939a8",
+    remote = "https://github.com/softyo/celix-bazel.git",
+)
 
 # Container tarball step: pkg_tar assembles the deterministic <name>.tgz from
 # the staged runtime tree (issue #10).  Bundle zips keep the custom celix_zip
@@ -30,7 +57,8 @@ bazel_dep(name = "rules_pkg", version = "0.7.0")
 # Test-only: analysis_test infrastructure and platform selectors
 bazel_dep(name = "rules_testing", version = "0.6.0", dev_dependency = True)
 
-# Required at runtime by the @celix/@zlib/@libzip BUILD overlays (select() on OS).
+# Required by the ruleset's own select() on OS (cc.bzl runtime-mode linkopts,
+# container runner export-dynamic flags) and by the `celix` module.
 bazel_dep(name = "platforms", version = "0.0.11")
 
 # Dev-only: hermetic Starlark formatter (buildifier)
@@ -38,7 +66,3 @@ bazel_dep(name = "buildifier_prebuilt", version = "8.5.1.3", dev_dependency = Tr
 
 # Dev-only: API documentation generator
 bazel_dep(name = "stardoc", version = "0.6.0", dev_dependency = True)
-
-# Fetch and build Apache Celix + its hermetic native deps (zlib, libzip).
-celix_deps = use_extension("//third_party/celix:upstream.bzl", "celix_deps")
-use_repo(celix_deps, "celix", "libzip", "zlib")

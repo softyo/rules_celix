@@ -41,7 +41,7 @@ Besides `activator` and `symbolic_name`, `celix_bundle` accepts:
 | `group`         | `Bundle-Group` header (properties) / `CELIX_BUNDLE_GROUP` (3.x). Only emitted when non-empty. |
 | `filename`      | Override the output zip base name (a trailing `.zip` is normalized away). Defaults to the target name. |
 | `no_activator`  | When `True`, ships a bundle with no activator library and makes `activator` optional (default `False`). |
-| `celix`         | The `celix_runtime` target declaring the manifest format to emit and the framework package selecting the framework binaries linked into the bundle. Defaults to `//celix:default_runtime` (Celix 2.x, `@rules_celix//third_party/celix`). See [Targeting Celix 3.x](#targeting-celix-3x). |
+| `celix`         | The `celix_runtime` target declaring the manifest format to emit and the framework package selecting the framework binaries linked into the bundle. Defaults to `//celix:default_runtime` (Celix 2.x, framework `@celix`). See [Targeting Celix 3.x](#targeting-celix-3x). |
 
 ### A bundle with no activator
 
@@ -104,7 +104,7 @@ Both macros accept a `framework` parameter that controls how the activator links
 
 The `framework` parameter is macro-only: `celix_bundle` has no such attribute, because the explicit-activator path's linking is decided by the caller's `cc_shared_library`.
 
-The macros also accept a `framework_package` parameter (default `@rules_celix//third_party/celix`): a package label string (repo name, optionally followed by a package path) selecting *which* framework package to link the activator against.
+The macros also accept a `framework_package` parameter (default `@celix`): a package label string (repo name, optionally followed by a package path) selecting *which* framework package to link the activator against.
 The referenced package must expose two targets following the framework-package convention: `:framework` (headers-only, for `framework = "runtime"`) and `:framework_static` (full static archive, for `framework = "static"`).
 
 When the bundle's `celix` runtime declares a non-default `framework` (see below), the same value must be passed as `framework_package` to the macro.
@@ -139,7 +139,7 @@ Why this ordering matters, and how it is enforced, is covered in [implementation
 
 By default, `celix_bundle` targets the Celix 2.x runtime (`//celix:default_runtime`) and produces OSGi properties-style manifests.
 A 3.x `celix_runtime` target changes the manifest format only: the manifest format and the framework package are orthogonal.
-The runtime's `framework` package (default `@rules_celix//third_party/celix`) selects the framework binaries the convenience macros link.
+The runtime's `framework` package (default `@celix`) selects the framework binaries the convenience macros link.
 To target Celix 3.x with JSON manifests:
 
 ```python

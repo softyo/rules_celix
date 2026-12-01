@@ -11,21 +11,18 @@ Just run `./bazelw` (or `bazelw` on Windows) instead of `bazel`.
 
 If you prefer a system Bazel, Bazel 7+ with bzlmod is recommended.
 
-Build-tool dependencies (`rules_cc`, `rules_pkg`, etc.) are declared in `MODULE.bazel` and resolved automatically by bzlmod.
+Build-tool dependencies (`rules_cc`, `rules_pkg`, etc.) and the `celix` framework module are declared in `MODULE.bazel` and resolved automatically by bzlmod.
 You do **not** need to add them to your own module.
 
-The only thing you need to provide yourself:
+The canonical framework package comes from the released **`celix` Bazel module**, provided transitively through `rules_celix` (`bazel_dep(celix, 2.4.0)`):
 
-- **Apache Celix headers / libraries**, available as a Bazel target in your workspace (this ruleset does **not** vendor Celix).
-  See [`rules_foreign_cc`](https://github.com/bazel-contrib/rules_foreign_cc) or your own module to fetch it.
+- **`@celix//:framework`**: headers-only target for bundle activators.
+- **`@celix//:framework_static`**: full static framework archive, embedded by the `celix_container` runner.
 
-Two exceptions apply:
+So bundles link `@celix//:framework` directly and the runnable container needs no consumer-side `@celix`.
+Users supplying their own framework continue to pass their own target via `@celix//:framework`.
 
-- The **runnable container** (`celix_container`) needs no consumer-side `@celix` at all.
-  Its runner is built per container in the consumer package from `@rules_celix//tools:container_runner.c`, linked against the container's framework package (default `@rules_celix//third_party/celix`, which the ruleset ships).
-- For bundle-activator consumers who want the same bundled framework, `@rules_celix//third_party/celix:framework` aliases `@celix//:framework`.
-  See the `celix_deps` extension block in `MODULE.bazel` / `third_party/celix/upstream.bzl`.
-  Users supplying their own `@celix` continue to pass `@celix//:framework` directly.
+The only thing you need to provide yourself is your bundle's activator sources.
 
 ## 1. Add the ruleset to your `MODULE.bazel`
 
@@ -46,10 +43,20 @@ local_path_override(
 #     remote = "https://github.com/<you>/rules_celix.git",
 #     commit = "<commit-sha>",
 # )
+
+# The `celix` framework module is provided transitively by rules_celix, but
+# the git_override in rules_celix's own MODULE.bazel is root-module-only:
+# pre-BCR, each consumer root adds its own override for `celix` (which also
+# lets you pick a different Celix version/commit).
+bazel_dep(name = "celix", version = "2.4.0")
+git_override(
+    module_name = "celix",
+    remote = "https://github.com/softyo/celix-bazel.git",
+    commit = "8d71f0c14d706c5199fe86bc1329cf860b1939a8",  # the v2.4.0 tag
+)
 ```
 
-You also need Celix itself (headers + framework library).
-How you fetch it is up to you: `rules_foreign_cc`, a pre-built sysroot, or your own module.
+Once `celix` lands on the BCR, drop the `git_override` block; the `bazel_dep` then resolves from the registry.
 
 ## 2. Write a bundle
 

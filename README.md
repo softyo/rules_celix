@@ -55,7 +55,8 @@ local_path_override(
 # )
 ```
 
-The ruleset fetches and builds its own Apache Celix 2.4.0 (`celix_deps` in `MODULE.bazel`), so the convenience macros and the runnable `celix_container` need no consumer-supplied Celix.
+The ruleset consumes the released Apache Celix Bazel module (`bazel_dep(celix, 2.4.0)`) as its canonical framework, so the convenience macros and the runnable `celix_container` need no consumer-supplied Celix.
+A root-module `git_override` pins the framework to the `celix` module's `v2.4.0` tag (pre-BCR; the override is root-module-only, so consumers of `rules_celix` add their own `git_override` for `celix` until it lands on the BCR).
 Use the explicit `activator` path of `celix_bundle`, or supply your own `@celix`, only when you need a different framework or build it yourself (see [`rules_foreign_cc`](https://github.com/bazel-contrib/rules_foreign_cc)).
 
 Build your first bundle:

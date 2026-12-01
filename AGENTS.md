@@ -33,7 +33,7 @@ Single-source table lives in [`docs/developing/roadmap.md`](docs/developing/road
 | **0.1**   | Done         | Core `celix_bundle` rule, deterministic manifest-first zip, `CelixBundleInfo`, private_libs + resources |
 | **0.2**   | Done         | `celix_c_bundle` / `celix_cpp_bundle` convenience macros, real-Celix examples, `celix/internal/cc.bzl` refactor |
 | **0.3**   | Done         | `celix_container` runnable (issues #8/#9/#13/#10): hermetic runner, config.properties, start-level autostart, C++ framework resolution, distributable tarball |
-| **0.4**   | Planned      | Bring-your-own-Celix-version (manifest contract vs pinned framework binaries; consumer-provided framework targets) |
+| **0.4**   | Done         | Canonical framework moved to the released `celix` module (celix@2.4.0) via `bazel_dep` + `git_override`; vendored `third_party/` removed |
 | **0.5**   | Planned      | Version compatibility tests |
 | **1.0**   | Planned      | API freeze, comprehensive docs/stardoc, CI matrix (Linux + macOS), BCR submission via `.bcr/` templates |
 
@@ -59,7 +59,6 @@ rules_celix/
 │       ├── container_impl.bzl # celix_container rule impl (copy-assembly loop)
 │       ├── manifest.bzl      # MANIFEST.MF generation logic
 │       └── zip.bzl           # packaging helpers (manifest-first zip via tools/celix_zip.py)
-├── third_party/              # hermetic native builds (Celix, libzip, zlib, uuid)
 ├── examples/                 # runnable, tested samples (hello_c, hello_cxx, …)
 ├── tests/                    # analysistest + integration tests
 ├── tools/                    # hermetic helper binaries (celix_zip.py packaging tool)
@@ -80,7 +79,7 @@ Also canonical in [docs/developing/implementation-notes.md](docs/developing/impl
 | Manifest header generation        | `celix/internal/manifest.bzl` |
 | Zip assembly / ordering           | `celix/internal/zip.bzl`      |
 | Provider definition               | `celix/providers.bzl`         |
-| Hermetic native deps (Celix, libzip, zlib, uuid) | `third_party/`     |
+| Canonical framework module (`celix`) | `MODULE.bazel` (`bazel_dep` + `git_override`) |
 | User-visible examples             | `examples/`                   |
 | Rule behaviour tests              | `tests/`                      |
 | Module dependencies / versions    | `MODULE.bazel`                |
@@ -91,7 +90,7 @@ Also canonical in [docs/developing/implementation-notes.md](docs/developing/impl
 1. **Hermetic by default** — no reliance on system `cmake`, `jar`, or a pre-installed Celix for the packaging step itself.
 2. **Thin public surface** — prefer a small `celix_bundle` (+ later `celix_container`) over many specialised rules.
 3. **Reuse existing rules** — whenever possible: compilation via `rules_cc`; avoid reinventing zip or C/C++ toolchains. Note: zip assembly intentionally uses the small custom tool in `tools/celix_zip.py` instead of `rules_pkg`'s `pkg_zip` (entry sorting would break Celix's manifest-first requirement — see the tool's header).
-4. **Celix is a peer, not a dependency of the ruleset** — users supply Celix headers/libraries; the ruleset only produces the bundle artifact. The one exception is the runnable `celix_container`: its runner is built inside rules_celix with the framework compiled in (the container is the one place the ruleset ships the framework), kept behind `@rules_celix//third_party/celix:framework`.
+4. **Celix is a peer module, not built or redistributed by the ruleset** — the ruleset does not build or vendor Celix; it consumes the released `celix` module (`bazel_dep(celix, 2.4.0)`) as its canonical framework, transitively provided to consumers. The one place the framework is linked into a rules_celix artifact is the runnable `celix_container`: its runner embeds the framework from that module.
 5. **Deterministic output** — same inputs → bit-identical (or at least semantically identical) zip; `META-INF/MANIFEST.MF` must be the first entry.
 6. **bzlmod-first** — `MODULE.bazel` is authoritative; keep any WORKSPACE support minimal and transitional.
 

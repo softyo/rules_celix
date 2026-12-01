@@ -86,14 +86,16 @@ analysis time if listed in `bundles` (start levels); move it to `install_only`
 or set `framework = "runtime"`. C bundles are unaffected — static mode keeps
 working because plain C symbols do not duplicate C++ program state.
 
-The container's runner framework is `framework_package` (default
-`@rules_celix//third_party/celix`). Every bundle's framework must match it and
-each other: the config rule enforces the uniformity at analysis time, so all
-bundles and the runner share one framework instance.
+The container's runner framework is `framework_package` (default `@celix`,
+the framework package of the released `celix` module). Every bundle's
+framework must match it and each other: the config rule enforces the
+uniformity at analysis time, so all bundles and the runner share one
+framework instance.
 """
 
 load("@bazel_skylib//rules:write_file.bzl", "write_file")
 load("@rules_cc//cc:defs.bzl", _cc_binary = "cc_binary")
+load("//celix/internal:cc.bzl", "framework_package_target")
 load("//celix/internal:container.bzl", "container_runner_file_name", "container_runtime_dir")
 load(
     "//celix/internal:container_impl.bzl",
@@ -129,12 +131,12 @@ def celix_container(name, bundles = {}, install_only = [], tarball = True, frame
             followed by a package path) of the Celix framework package the
             runner links against.  The referenced package must expose
             `:framework` (headers-only) and `:framework_static` (full static
-            archive).  Defaults to None, meaning
-            `@rules_celix//third_party/celix`.  Every bundle in the container
-            must link against the same framework package, which the config
-            rule's uniformity check enforces at analysis time: use the same
-            value here as the bundles' `framework_package` / `celix` runtime's
-            `framework`.
+            archive).  Defaults to None, meaning `@celix`, the framework
+            package of the released `celix` module.  Every bundle in the
+            container must link against the same framework package, which the
+            config rule's uniformity check enforces at analysis time: use the
+            same value here as the bundles' `framework_package` / `celix`
+            runtime's `framework`.
         **kwargs: Additional attributes forwarded to the generated rules.
     """
     if type(bundles) != "dict":
@@ -147,7 +149,7 @@ def celix_container(name, bundles = {}, install_only = [], tarball = True, frame
     # explicit parameter (defaulting to the canonical package) used for the
     # runner's link and passed to the config rule, which compares every
     # bundle's framework against it at analysis time.
-    runner_framework_label = framework_package if framework_package != None else "@rules_celix//third_party/celix"
+    runner_framework_label = framework_package if framework_package != None else "@celix"
 
     # Flatten start-level bundles into declaration order, rejecting a label
     # listed under two different levels (silent last-wins is forbidden).
@@ -199,7 +201,7 @@ def celix_container(name, bundles = {}, install_only = [], tarball = True, frame
     _cc_binary(
         name = _runner_name,
         srcs = ["@rules_celix//tools:container_runner.c"],
-        deps = ["%s:framework_static" % runner_framework_label],
+        deps = [framework_package_target(runner_framework_label, "framework_static")],
         linkopts = select({
             "@platforms//os:macos": ["-Wl,-export_dynamic"],
             "//conditions:default": ["-Wl,--export-dynamic"],

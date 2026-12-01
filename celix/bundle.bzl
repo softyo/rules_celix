@@ -191,8 +191,8 @@ def celix_c_bundle(
             self-contained .so usable outside a runner.
         framework_package (str): Package label string (repo name, optionally
             followed by a package path) of the Celix framework package to link
-            the activator against. Defaults to
-            `@rules_celix//third_party/celix`. When the `celix` runtime's
+            the activator against. Defaults to `@celix`, the framework package
+            of the released `celix` module. When the `celix` runtime's
             `framework` differs from that default, the SAME `framework_package`
             value must be passed here: the runtime's `framework` drives the
             manifest format and provider bookkeeping, while this macro's
@@ -229,7 +229,7 @@ def celix_c_bundle(
         linkopts = linkopts,
         includes = includes,
         framework = framework,
-        framework_package = framework_package if framework_package != None else "@rules_celix//third_party/celix",
+        framework_package = framework_package if framework_package != None else "@celix",
         **kwargs
     )
     celix_bundle(
@@ -298,8 +298,8 @@ def celix_cpp_bundle(
             fails analysis with a clear message).
         framework_package (str): Package label string (repo name, optionally
             followed by a package path) of the Celix framework package to link
-            the activator against. Defaults to
-            `@rules_celix//third_party/celix`. When the `celix` runtime's
+            the activator against. Defaults to `@celix`, the framework package
+            of the released `celix` module. When the `celix` runtime's
             `framework` differs from that default, the SAME `framework_package`
             value must be passed here: the runtime's `framework` drives the
             manifest format and provider bookkeeping, while this macro's
@@ -336,7 +336,7 @@ def celix_cpp_bundle(
         linkopts = linkopts,
         includes = includes,
         framework = framework,
-        framework_package = framework_package if framework_package != None else "@rules_celix//third_party/celix",
+        framework_package = framework_package if framework_package != None else "@celix",
         **kwargs
     )
     celix_bundle(

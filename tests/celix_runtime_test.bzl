@@ -42,12 +42,12 @@ def _test_runtime_info_provider(name):
     )
 
 def _test_default_runtime_version(name):
-    """Guard the documented default runtime against the shipped framework pin.
+    """Guard the documented default runtime against the shipped framework.
 
     `//celix:default_runtime` declares the manifest contract version. It must
-    match the framework binaries pinned in third_party/celix/upstream.bzl so
-    the two axes cannot drift silently again, and it must report the canonical
-    default framework package.
+    match the `celix` module version (2.4.0) so the two axes cannot drift
+    silently again, and it must report the canonical default framework
+    package `@celix`.
     """
 
     def _impl(env, target):
@@ -55,7 +55,7 @@ def _test_default_runtime_version(name):
 
         info = target[CelixRuntimeInfo]
         env.expect.that_str(info.celix_version).equals("2.4.0")
-        env.expect.that_str(info.framework).equals("@rules_celix//third_party/celix")
+        env.expect.that_str(info.framework).equals("@celix")
 
     analysis_test(
         name = name,

@@ -45,18 +45,17 @@ The macro generates:
   The `pkg_tar` and a user-facing filegroup whose single default output is the distributable `<name>.tgz`.
 
 The runner is built **per container** in the consumer package, not once in the rules_celix repository.
-The macro compiles the runner source with `<framework_package>:framework_static` (the full static framework archive, default package `@rules_celix//third_party/celix`) and exports its `celix_*` symbols globally with `--export-dynamic`.
+The macro compiles the runner source with `<framework_package>:framework_static` (the full static framework archive, default package `@celix`) and exports its `celix_*` symbols globally with `--export-dynamic`.
 This means `celix_container` needs no consumer-side `@celix` for the runner itself; the runner links the framework your container chooses.
 Bundle activators linked headers-only (`framework = "runtime"`) resolve their `celix_*` references against that single embedded instance at dlopen time.
 That is the mechanism that fixes the C++ ODR crash.
-You still need Celix itself for the **bundles'** activators (the `:hello_lib` above links the framework headers).
-To get a working framework target without declaring your own `@celix`, depend on `@rules_celix//third_party/celix:framework` (an alias to `@celix//:framework`).
-Or declare `@celix` in your own `MODULE.bazel` and pass `@celix//:framework_static` when you need the framework compiled into your artifact.
+For the bundles' activators, `@celix//:framework` resolves directly because `celix` is a declared `bazel_dep` of `rules_celix` (pre-BCR, add your own `git_override` for `celix`; see [quickstart](quickstart.md)).
+Or declare `@celix` yourself in your `MODULE.bazel` and pass `@celix//:framework_static` when you need the framework compiled into your artifact.
 Pass `@celix//:framework` for the headers-only activator link.
 Prefer the `framework = "runtime"` convenience macros, which handle this for you.
 
 Every bundle in a container must use the **same** framework package as the runner (`framework_package`), enforced at analysis time.
-Set `framework_package = <package>` on `celix_container(...)` (default `@rules_celix//third_party/celix`) to match the bundles' framework, so all bundles and the runner share one framework instance.
+Set `framework_package = <package>` on `celix_container(...)` (default `@celix`) to match the bundles' framework, so all bundles and the runner share one framework instance.
 
 ## Running
 
@@ -136,7 +135,7 @@ It auto-starts the C hello bundle (level 1) and the C++ hello bundle (level 2).
 ## Runner design (condensed)
 
 The runner is built **per container** by the `celix_container` macro as a `cc_binary` in the consumer package.
-It is compiled from `@rules_celix//tools:container_runner.c` and linked against the container's `framework_package` (default `@rules_celix//third_party/celix`): `<framework_package>:framework_static` provides the embedded framework, exported with `--export-dynamic`.
+It is compiled from `@rules_celix//tools:container_runner.c` and linked against the container's `framework_package` (default `@celix`): `<framework_package>:framework_static` provides the embedded framework, exported with `--export-dynamic`.
 The output is `<name>_runner` in the package dir.
 Every bundle's framework must equal the runner's `framework_package` (a `Label`-normalized comparison), enforced by the config rule at analysis time.
 This keeps `celix_container` free of consumer-side `@celix` for the runner itself and guarantees one framework instance per process.

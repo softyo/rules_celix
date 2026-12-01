@@ -6,7 +6,7 @@ Gory internals of `rules_celix` for contributors. If you are a consumer, start a
 
 ```
 rules_celix/
-├── MODULE.bazel              # module definition & deps (rules_cc, skylib, rules_pkg, rules_testing, stardoc)
+├── MODULE.bazel              # module definition & deps (rules_cc, skylib, celix, rules_pkg, rules_testing, stardoc)
 ├── README.md                 # short onboarding doc; the docs tree lives in docs/
 ├── AGENTS.md                 # guidance for AI agents / automated contributors
 ├── LICENSE                   # Apache-2.0
@@ -25,10 +25,6 @@ rules_celix/
 │       ├── container_tar.bzl # deterministic <name>.tgz packaging via pkg_tar (issue #10)
 │       ├── manifest.bzl      # MANIFEST.MF / MANIFEST.json generation logic
 │       └── zip.bzl           # packaging helpers (manifest-first zip via tools/celix_zip.py)
-├── third_party/              # hermetic native builds (Celix, libzip, zlib) + checked-in uuid
-│   ├── celix/                # frames the Apache Celix build (framework.BUILD, upstream.bzl, uuid/)
-│   ├── libzip/               # libzip BUILD overlay + generated config headers (patch)
-│   └── zlib/                 # zlib BUILD overlay
 ├── examples/                 # runnable, tested samples (hello_c, hello_cxx, hello_container)
 ├── tests/                    # analysistest + integration tests (tests/integration/)
 ├── tools/                    # hermetic helper binaries (celix_zip.py packaging tool, container_runner.c source)
@@ -46,11 +42,10 @@ These come from `AGENTS.md` and should not be violated lightly:
    Avoid reinventing zip or C/C++ toolchains.
    Zip assembly intentionally uses the small custom tool in `tools/celix_zip.py` instead of `rules_pkg`'s `pkg_zip`.
    Entry sorting would break Celix's manifest-first requirement (see below).
-4. **Celix is a peer, not a dependency of the ruleset**: users supply Celix headers/libraries.
-   The ruleset only produces the bundle artifact.
-   The one exception is the runnable `celix_container`.
-   Its runner is built inside the consumer package (per container) with the framework compiled in.
-   The container is the one place the ruleset ships the framework, kept behind `@rules_celix//third_party/celix:framework`.
+4. **Celix is a peer module, not built or redistributed by the ruleset**: the ruleset does not build or vendor Celix.
+   It consumes the released `celix` module (`bazel_dep(celix, 2.4.0)`) as its canonical framework, transitively provided to consumers.
+   The one place the framework is linked into a rules_celix artifact is the runnable `celix_container`.
+   Its runner is built inside the consumer package (per container) with the framework from that module.
 5. **Deterministic output**: same inputs → bit-identical (or at least semantically identical) zip.
    `META-INF/MANIFEST.MF` must be the first entry.
 6. **bzlmod-first**: `MODULE.bazel` is authoritative.
@@ -67,29 +62,28 @@ These come from `AGENTS.md` and should not be violated lightly:
 | Manifest header generation        | `celix/internal/manifest.bzl` |
 | Zip assembly / ordering           | `celix/internal/zip.bzl`      |
 | Provider definition               | `celix/providers.bzl`         |
-| Hermetic native deps (Celix, libzip, zlib, uuid) | `third_party/`     |
+| Canonical framework module (`celix`) | `MODULE.bazel` (`bazel_dep` + `git_override`) |
 | User-visible examples             | `examples/`                   |
 | Rule behaviour tests              | `tests/`                      |
 | Module dependencies / versions    | `MODULE.bazel`                |
 | BCR readiness                     | `.bcr/`                       |
 
-## Hermetic native dependencies
+## Celix framework dependency
 
 The packaging step itself has no system dependencies.
-The framework and its native prerequisites are fetched and built hermetically:
+The framework comes from the released **`celix` Bazel module** (`celix-bazel`), referenced as `bazel_dep(name = "celix", version = "2.4.0")` plus a root-module-only `git_override` pinning the `v2.4.0` tag:
 
-- **`@celix`**: Apache Celix, pinned via `celix_deps` in [`third_party/celix/upstream.bzl`](../../third_party/celix/upstream.bzl) (2.4.0, tag `rel/celix-2.4.0`).
-  The `http_archive` overlays `framework.BUILD` and patches in the headers Celix's CMake normally generates at configure time (`generated_headers.patch`).
-- **`@zlib`**: vendored zlib 1.3.1 via `third_party/zlib/zlib.BUILD`.
-- **`@libzip`**: vendored libzip 1.10.1 via `third_party/libzip/libzip.BUILD`, with the platform config headers (`config.h` / `zipconf.h`) injected by `configs.patch`.
-- **`uuid`**: the Celix 2.4.0 framework hard-requires `libuuid`, but only for three RFC 4122 routines (`uuid_generate`/`uuid_parse`/`uuid_unparse`).
-  These are provided by the miniature checked-in library in [`third_party/celix/uuid`](../../third_party/celix/uuid) instead of a system libuuid.
+- **`@celix//:framework`**: the headers-only target for bundle activators.
+- **`@celix//:framework_static`**: the full static framework archive the container runner embeds.
+- **`@celix//:utils`**: Celix utility helpers.
+- zlib and libzip are vendored inside the `celix` module itself; the module requires `rules_cc >= 0.1.0` (it pins 0.1.5) for the Bazel 8 C++ toolchain extension path.
 
-Celix 2.4.0 is the latest 2.x release.
+The `celix` module is peer software, not part of this ruleset.
+The `git_override` is root-module-only and pre-BCR: when `rules_celix` itself is prepared for BCR submission (v1.0) the override must be dropped so the `bazel_dep` resolves from the registry, and consumers of `rules_celix` must add their own `git_override` for `celix` until it lands on the BCR.
+
 The manifest contract and the framework binaries are two independent axes:
-`celix_runtime(celix_version = ...)` is the manifest-contract knob (properties < 3.0.0, JSON >= 3.0.0), while the framework binaries the convenience macros link and the container runner links (via `framework_package`, default `@rules_celix//third_party/celix`) default to the pinned 2.4.0.
-A 3.x pin of the framework would both switch the default manifest format to JSON and require changing `//celix:default_runtime`, which is out of scope.
-The default pin is the one place the ruleset *does* ship Celix; a different framework is selected by explicit `framework_package` labels (the container and every bundle must then agree).
+`celix_runtime(celix_version = ...)` is the manifest-contract knob (properties < 3.0.0, JSON >= 3.0.0), while the framework binaries the convenience macros link and the container runner links (via `framework_package`, default `@celix`) come from the `celix` module (2.4.0).
+A different framework is selected by explicit `framework_package` labels (the container and every bundle must then agree).
 See `docs/using/bundles.md` for the user-facing Celix 2.x vs 3.x story.
 
 ## Manifest generation
@@ -111,7 +105,7 @@ When in doubt, inspect a bundle produced by official Celix CMake and match it.
 
 Targeting a Celix 3.x runtime (`celix_runtime(celix_version = "3.0.0")`) emits `META-INF/MANIFEST.json`.
 It uses `CELIX_BUNDLE_*` top-level fields instead of the OSGi properties lines.
-This selects the manifest format only; the linked framework binaries remain the ruleset-pinned 2.4.0.
+This selects the manifest format only; the linked framework binaries remain the `celix` module's 2.4.0.
 
 ## Manifest-first zip assembly
 
@@ -152,8 +146,8 @@ That duplicated C++ program state and caused the ODR crash in `celix::impl::crea
   The runner compiles it in (`tools/container_runner.c`) and exports it with `--export-dynamic`.
 - At dlopen time, the bundle's unresolved `celix_*` symbols bind against the runner's single exported framework instance.
   There is one copy of all C++ program state, so C++ bundles auto-start cleanly.
-- `@rules_celix//third_party/celix:framework` aliases `@celix//:framework`.
-  It is for consumers who want the bundled framework without declaring their own `@celix`.
+- `@celix//:framework` resolves directly for consumers because `celix` is a declared `bazel_dep` of this ruleset, transitively provided in the module graph.
+  No alias package is needed in `rules_celix`.
 
 On macOS, runtime-mode activator links pass `-Wl,-undefined,dynamic_lookup` (`_RUNTIME_MACOS_LINKOPTS` in `celix/internal/cc.bzl`).
 That is the canonical plugin flag.
@@ -171,7 +165,7 @@ C bundles are unaffected.
 The container runner (`tools/container_runner.c`) is deliberate and minimal:
 
 - It is a per-container `cc_binary` emitted by the `celix_container` macro in the consumer package.
-  The macro compiles `tools/container_runner.c` against the container's `<framework_package>:framework_static` (default package `@rules_celix//third_party/celix`, whose `:framework_static` alias resolves `@celix//:framework_static`) and exports it with `--export-dynamic`.
+  The macro compiles `tools/container_runner.c` against the container's `<framework_package>:framework_static` (default package `@celix`, whose `:framework_static` is the `celix` module's full static archive) and exports it with `--export-dynamic`.
   The output is `<name>_runner` in the package dir, consumed directly by the runfiles rule (no file copy).
   Every bundle's framework must match the runner's framework package (`Label`-normalized comparison, enforced at analysis time in the config rule), which guarantees one framework instance per process.
 - The generated launcher passes the runtime directory `<name>_runtime/` as `argv[1]`.

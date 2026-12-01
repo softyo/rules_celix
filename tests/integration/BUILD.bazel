@@ -245,7 +245,7 @@ py_test(
 
 # Plumbing proof for the per-container runner: the same runner smoke test
 # against a fixture whose celix_container call spells framework_package =
-# "@rules_celix//third_party/celix" out explicitly. This proves the macro's
+# "@celix" out explicitly. This proves the macro's
 # framework_package pass-down reaches the runner cc_binary link and the config
 # rule's uniformity check with an explicitly spelled (canonical) value, and
 # that bazel run still boots the container.
