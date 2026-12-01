@@ -10,7 +10,7 @@ This ruleset lets you produce valid Celix bundles from a fully hermetic Bazel bu
 
 ## Status
 
-**v0.3.0 released**: runnable `celix_container`, C++ framework-resolution fix, deterministic distributable tarball.
+**v0.4.0 released**: bring-your-own-Celix with bundle-side framework selection (`celix_runtime.framework` / `framework_package`), a per-container runner `cc_binary`, and the canonical framework from the released `celix` module (`bazel_dep(celix, 2.4.0)` + root-module `git_override`).
 Not yet on the [Bazel Central Registry (BCR)](https://registry.bazel.build/) (BCR publication is planned for v1.0).
 Use `local_path_override` or `git_override`.
 See the [roadmap](docs/developing/roadmap.md) for full status and milestone details.
@@ -42,7 +42,7 @@ will be rephrased when the version-compatibility tests land (v0.5.0).
 Add the ruleset to your `MODULE.bazel` (local checkout or git pin):
 
 ```python
-bazel_dep(name = "rules_celix", version = "0.3.0")
+bazel_dep(name = "rules_celix", version = "0.4.0")
 local_path_override(
     module_name = "rules_celix",
     path = "../rules_celix",          # path to this repository

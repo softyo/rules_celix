@@ -21,6 +21,7 @@ This ruleset focuses only on **packaging**; it does not vendor or build the Celi
 Snapshot; the canonical, always-current status and milestone details live in [`docs/developing/roadmap.md`](docs/developing/roadmap.md):
 
 - v0.1.0, v0.2.0 and v0.3.0 released (`celix_container` runnable, C++ framework-resolution fix, distributable tarball)
+- v0.4.0 released (bring-your-own-Celix: bundle-side framework selection, per-container runner, canonical framework from the released `celix` module)
 - Not published to the Bazel Central Registry (BCR) — deferred to v1.0
 - API may change without notice until 1.0
 
@@ -134,7 +135,7 @@ See [`docs/developing/testing.md`](docs/developing/testing.md) for the detailed 
 
 ## Release / BCR notes
 
-- Version tags: `v0.1.0`, `v0.2.0`, `v0.3.0`, …
+- Version tags: `v0.1.0`, `v0.2.0`, `v0.3.0`, `v0.4.0`, …
 - Use the templates under `.bcr/` and the [publish-to-bcr](https://github.com/bazel-contrib/publish-to-bcr) workflow when ready.
 - Until BCR publication, consumers use `local_path_override` or `git_override` (documented in [docs/using/quickstart.md](docs/using/quickstart.md), canonical at [docs/using/](docs/using/)).
 
